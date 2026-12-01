@@ -1,6 +1,7 @@
 /* =========================================================================
    Biblioteca do Bairro — comportamento da página
-   localStorage do Zero (exercícios 03, 05, 07, 08, 09, 10, 11) + catálogo
+   DOM do Zero (exercícios 05, 07, 09, 10, 11, 12, 13, 14, 15)
+   + localStorage (temas, ficha do leitor, lista de leitura, pesquisas)
    ========================================================================= */
 
 // ---------------------------------------------------------------- 0. chaves
@@ -62,7 +63,25 @@ function toast(texto, icone = "✓") {
     }, 3200);
 }
 
-// ------------------------------------------- 3. tema (claro / escuro / sistema)
+// -------------------------------------------------- 3. menu (exercício 09)
+const botaoMenu = $("#abrir-menu");
+const navPrincipal = $("#nav-principal");
+
+function fecharMenu() {
+    navPrincipal.classList.remove("aberto");
+    botaoMenu.setAttribute("aria-expanded", "false");
+}
+
+botaoMenu.addEventListener("click", () => {
+    const aberto = navPrincipal.classList.toggle("aberto");
+    botaoMenu.setAttribute("aria-expanded", String(aberto));
+});
+
+navPrincipal.addEventListener("click", (evento) => {
+    if (evento.target.closest("a")) fecharMenu();   // ao escolher uma secção, fecha
+});
+
+// ------------------------------------------- 4. tema (claro / escuro / sistema)
 const botoesTema = $$(".tema button");
 const sistemaEscuro = matchMedia("(prefers-color-scheme: dark)");
 
@@ -81,7 +100,7 @@ function aplicarTema() {
     }
 
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.content = efetivo === "escuro" ? "#0d1116" : "#fbf7ef";
+    if (meta) meta.content = efetivo === "escuro" ? "#101820" : "#f7f1e6";
 }
 
 for (const botao of botoesTema) {
@@ -103,7 +122,7 @@ sistemaEscuro.addEventListener("change", () => {
     if (modoGuardado() === "sistema") aplicarTema();
 });
 
-// ------------------------------------------------ 4. contador de visitas (03)
+// ------------------------------------------------ 5. contador de visitas
 function contarVisita() {
     const visitas = Number(localStorage.getItem(CHAVES.visitas)) + 1;
     localStorage.setItem(CHAVES.visitas, visitas);
@@ -119,7 +138,7 @@ $("#recomecar").addEventListener("click", () => {
     toast("Contador de visitas reposto.", "↺");
 });
 
-// ------------------------------------------------- 5. ficha do leitor (05)
+// ------------------------------------------------- 6. ficha do leitor
 const formLeitor = $("#form-leitor");
 
 function desenharLeitor() {
@@ -175,9 +194,49 @@ $("#esquecer-leitor").addEventListener("click", () => {
     toast("Ficha apagada.", "🗑");
 });
 
-// --------------------------------------------- 6. lista de leitura (08 + 10)
+// ------------------------------- 7. lista de leitura (12 + 13, por delegação)
 let leitura = ler(CHAVES.leitura, []);
 let filtroLista = "todos";
+
+function criarItemLeitura(item, indice) {
+    const li = document.createElement("li");
+    li.dataset.indice = indice;
+    if (item.lido) li.classList.add("lido");
+
+    const marcar = document.createElement("button");
+    marcar.type = "button";
+    marcar.className = "marcador";
+    marcar.dataset.acao = "ler";
+    marcar.textContent = item.lido ? "✓" : "";
+    marcar.setAttribute("aria-label", item.lido ? "Marcar como por ler" : "Marcar como lido");
+    marcar.setAttribute("aria-pressed", String(item.lido));
+
+    const titulo = document.createElement("button");
+    titulo.type = "button";
+    titulo.className = "titulo-item";
+    titulo.dataset.acao = "ler";               // clicar no título também marca
+    titulo.textContent = item.titulo;
+
+    const acoes = document.createElement("span");
+    acoes.className = "acoes-item";
+
+    for (const [acao, simbolo, etiqueta] of [
+        ["subir", "↑", "Subir"],
+        ["descer", "↓", "Descer"],
+        ["remover", "✕", "Remover"],
+    ]) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "acao-item" + (acao === "remover" ? " remover" : "");
+        botao.dataset.acao = acao;
+        botao.textContent = simbolo;
+        botao.setAttribute("aria-label", `${etiqueta} ${item.titulo}`);
+        acoes.append(botao);
+    }
+
+    li.append(marcar, titulo, acoes);
+    return li;
+}
 
 function desenharLeitura() {
     const lista = $("#lista-leitura");
@@ -192,6 +251,7 @@ function desenharLeitura() {
     $("#resumo-leitura").textContent = total === 0
         ? "Ainda não tens livros na lista."
         : `${lidos} de ${total} lidos (${percentagem}%)`;
+    $("#contador-leitura").textContent = total === 1 ? "1 livro" : `${total} livros`;
 
     const visiveis = leitura.filter((item) => {
         if (filtroLista === "lidos") return item.lido;
@@ -209,38 +269,9 @@ function desenharLeitura() {
         return;
     }
 
-    for (const item of visiveis) {
-        const indice = leitura.indexOf(item);
-        const li = document.createElement("li");
-        if (item.lido) li.classList.add("lido");
-
-        const marcar = document.createElement("button");
-        marcar.type = "button";
-        marcar.className = "marcador";
-        marcar.textContent = "✓";
-        marcar.setAttribute("aria-label", item.lido ? "Marcar como por ler" : "Marcar como lido");
-        marcar.addEventListener("click", () => {
-            leitura[indice].lido = !leitura[indice].lido;
-            atualizarLeitura();
-        });
-
-        const titulo = document.createElement("span");
-        titulo.className = "titulo-item";
-        titulo.textContent = item.titulo;
-
-        const remover = document.createElement("button");
-        remover.type = "button";
-        remover.className = "remover";
-        remover.textContent = "✕";
-        remover.setAttribute("aria-label", `Remover ${item.titulo}`);
-        remover.addEventListener("click", () => {
-            leitura.splice(indice, 1);
-            atualizarLeitura();
-        });
-
-        li.append(marcar, titulo, remover);
-        lista.append(li);
-    }
+    const fragmento = document.createDocumentFragment();
+    for (const item of visiveis) fragmento.append(criarItemLeitura(item, leitura.indexOf(item)));
+    lista.append(fragmento);            // uma só alteração à página
 }
 
 function atualizarLeitura() {
@@ -249,16 +280,56 @@ function atualizarLeitura() {
     atualizarEstatisticas();
 }
 
+// um só ouvinte, para os livros que já existem e para os que vierem depois
+$("#lista-leitura").addEventListener("click", (evento) => {
+    const alvo = evento.target.closest("[data-acao]");
+    const li = evento.target.closest("li");
+    if (!alvo || !li) return;
+
+    const indice = Number(li.dataset.indice);
+    const item = leitura[indice];
+    if (!item) return;
+
+    switch (alvo.dataset.acao) {
+        case "ler":
+            item.lido = !item.lido;
+            break;
+        case "remover":
+            leitura.splice(indice, 1);
+            toast(`«${item.titulo}» saiu da lista.`, "🗑");
+            break;
+        case "subir":
+            if (indice === 0) return;
+            leitura.splice(indice - 1, 0, leitura.splice(indice, 1)[0]);
+            break;
+        case "descer":
+            if (indice === leitura.length - 1) return;
+            leitura.splice(indice + 1, 0, leitura.splice(indice, 1)[0]);
+            break;
+        default:
+            return;
+    }
+
+    atualizarLeitura();
+});
+
 $("#form-leitura").addEventListener("submit", (evento) => {
     evento.preventDefault();
     const campo = evento.target.querySelector("[name='titulo']");
     const titulo = campo.value.trim();
-    if (titulo === "") return;
+    if (titulo === "") return;          // nem vazio nem só espaços
 
     leitura.push({ titulo, lido: false });
     evento.target.reset();
     atualizarLeitura();
     toast(`«${titulo}» juntado à lista.`, "📖");
+});
+
+$("#limpar-lista").addEventListener("click", () => {
+    if (leitura.length === 0) return;
+    leitura = [];
+    atualizarLeitura();
+    toast("Lista esvaziada.", "🧹");
 });
 
 for (const botao of $$("[data-filtro]")) {
@@ -269,7 +340,18 @@ for (const botao of $$("[data-filtro]")) {
     });
 }
 
-// ------------------------------------------ 7. últimas pesquisas (11)
+// -------------------------------------- 8. progresso do livro (exercício 10)
+const rangeProgresso = $("#progresso");
+const barraProgresso = $("#barra-progresso");
+
+rangeProgresso.addEventListener("input", () => {
+    const valor = Number(rangeProgresso.value);
+    barraProgresso.style.width = `${valor}%`;      // valor calculado → style
+    $("#texto-progresso").textContent = `${valor}% lido`;
+    barraProgresso.classList.toggle("completo", valor === 100);  // estado → classe
+});
+
+// ------------------------------------------ 9. últimas pesquisas
 let temporizador;
 
 function lerPesquisas() {
@@ -305,6 +387,7 @@ function desenharPesquisas() {
         return;
     }
 
+    const fragmento = document.createDocumentFragment();
     for (const termo of pesquisas) {
         const botao = document.createElement("button");
         botao.type = "button";
@@ -312,9 +395,11 @@ function desenharPesquisas() {
         botao.addEventListener("click", () => {
             $("#pesquisa").value = termo;
             filtrarCatalogo();
+            fecharMenu();
         });
-        caixa.append(botao);
+        fragmento.append(botao);
     }
+    caixa.append(fragmento);
 }
 
 $("#limpar-pesquisas").addEventListener("click", () => {
@@ -323,10 +408,12 @@ $("#limpar-pesquisas").addEventListener("click", () => {
     toast("Pesquisas apagadas.", "🗑");
 });
 
-// -------------------------------------------------- 8. catálogo (livros.json)
+// ------------------------------- 10. catálogo (template + array + pesquisa)
 let catalogo = [];
 let favoritos = ler(CHAVES.favoritos, []);
 let soDisponiveis = false;
+
+const moldeLivro = $("#tpl-livro");
 
 function normalizar(texto) {
     return String(texto)
@@ -342,6 +429,13 @@ function matiz(titulo) {
     return soma;
 }
 
+// alterna entre o azul e o laranja do tema
+function corDaCapa(titulo) {
+    return matiz(titulo) % 2 === 0
+        ? "linear-gradient(155deg, #2f6da4, #1a3a5c)"
+        : "linear-gradient(155deg, #c2691f, #8f4413)";
+}
+
 const PALAVRAS_VAZIAS = new Set(["o", "a", "os", "as", "de", "do", "da", "dos", "das", "e", "em", "no", "na", "um", "uma"]);
 
 function iniciais(titulo) {
@@ -353,51 +447,53 @@ function iniciais(titulo) {
         || titulo.charAt(0).toUpperCase();
 }
 
+function dataCurta(iso) {
+    const [ano, mes, dia] = String(iso).split("-");
+    return `${dia}/${mes}`;
+}
+
 function cartaoLivro(livro) {
-    const artigo = document.createElement("article");
-    artigo.className = "livro" + (livro.disponivel ? "" : " indisponivel");
+    const fragmento = moldeLivro.content.cloneNode(true);
+    const artigo = fragmento.querySelector(".livro");
 
-    const cor = matiz(livro.titulo);
-    const lombada = document.createElement("div");
-    lombada.className = "lombada";
+    // data-* : os dados ficam no HTML e leem-se com dataset
+    artigo.dataset.id = livro.id;
+    artigo.dataset.titulo = livro.titulo;
+    artigo.dataset.estado = livro.disponivel ? "disponivel" : "emprestado";
+    if (livro.devolucao) artigo.dataset.devolucao = livro.devolucao;
+
+    const lombada = fragmento.querySelector(".lombada");
     lombada.textContent = iniciais(livro.titulo);
-    lombada.style.background =
-        `linear-gradient(155deg, hsl(${cor} 42% 38%), hsl(${(cor + 24) % 360} 46% 22%))`;
+    lombada.style.background = corDaCapa(livro.titulo);
 
-    const corpo = document.createElement("div");
-    corpo.className = "livro-corpo";
+    fragmento.querySelector(".livro-titulo").textContent = livro.titulo;
+    fragmento.querySelector(".livro-meta").textContent = `${livro.autor} · ${livro.ano}`;
+    fragmento.querySelector(".livro-estado").textContent = livro.disponivel ? "disponível" : "emprestado";
 
-    const titulo = document.createElement("h3");
-    titulo.className = "livro-titulo";
-    titulo.textContent = livro.titulo;
+    if (!livro.disponivel) artigo.classList.add("indisponivel");
 
-    const meta = document.createElement("p");
-    meta.className = "livro-meta";
-    meta.textContent = `${livro.autor} · ${livro.ano}`;
-
-    const estado = document.createElement("span");
-    estado.className = "livro-estado";
-    estado.textContent = livro.disponivel ? "disponível" : "emprestado";
-
-    const acoes = document.createElement("div");
-    acoes.className = "livro-acoes";
-
-    const emprestar = document.createElement("button");
-    emprestar.type = "button";
-    emprestar.textContent = "Emprestar";
-    emprestar.disabled = !livro.disponivel;
-    emprestar.addEventListener("click", () => {
-        livro.disponivel = false;
-        desenharCatalogo();
-        atualizarEstatisticas();
-        toast(`«${livro.titulo}» emprestado.`, "📚");
-    });
+    const emprestar = fragmento.querySelector(".btn-emprestar");
+    if (livro.disponivel) {
+        emprestar.addEventListener("click", () => {
+            livro.disponivel = false;
+            livro.devolucao = "2026-12-03";
+            desenharCatalogo();
+            atualizarEstatisticas();
+            toast(`«${livro.titulo}» emprestado. Devolve até 03/12.`, "📚");
+        });
+    } else {
+        // se está emprestado, o botão diz quando volta e fica desativado
+        emprestar.disabled = true;
+        emprestar.textContent = livro.devolucao
+            ? `Disponível a ${dataCurta(livro.devolucao)}`
+            : "Indisponível";
+    }
 
     const ehFavorito = favoritos.includes(livro.titulo);
-    const favorito = document.createElement("button");
-    favorito.type = "button";
+    const favorito = fragmento.querySelector(".btn-favorito");
     favorito.textContent = ehFavorito ? "★ guardado" : "☆ guardar";
     if (ehFavorito) favorito.classList.add("guardado");
+    favorito.setAttribute("aria-pressed", String(ehFavorito));
     favorito.addEventListener("click", () => {
         favoritos = ehFavorito
             ? favoritos.filter((t) => t !== livro.titulo)
@@ -407,10 +503,7 @@ function cartaoLivro(livro) {
         toast(ehFavorito ? "Removido dos favoritos." : "Guardado nos favoritos.", "★");
     });
 
-    acoes.append(emprestar, favorito);
-    corpo.append(titulo, meta, estado, acoes);
-    artigo.append(lombada, corpo);
-    return artigo;
+    return fragmento;
 }
 
 function livrosVisiveis() {
@@ -426,6 +519,13 @@ function desenharCatalogo() {
     const grelha = $("#lista-livros");
     grelha.replaceChildren();
     const visiveis = livrosVisiveis();
+    const termo = $("#pesquisa").value.trim();
+
+    $("#total-catalogo").textContent = catalogo.length;
+    $("#estado-catalogo").textContent = catalogo.length === 0
+        ? ""
+        : `${visiveis.length} ${visiveis.length === 1 ? "livro encontrado" : "livros encontrados"}`
+          + (termo ? ` para «${termo}»` : "");
 
     if (visiveis.length === 0) {
         const vazio = document.createElement("p");
@@ -437,7 +537,9 @@ function desenharCatalogo() {
         return;
     }
 
-    for (const livro of visiveis) grelha.append(cartaoLivro(livro));
+    const fragmento = document.createDocumentFragment();
+    for (const livro of visiveis) fragmento.append(cartaoLivro(livro));
+    grelha.append(fragmento);
 }
 
 function filtrarCatalogo() {
@@ -445,7 +547,17 @@ function filtrarCatalogo() {
     registarPesquisa($("#pesquisa").value);
 }
 
-$("#pesquisa").addEventListener("input", filtrarCatalogo);
+$("#pesquisa").addEventListener("input", () => {
+    desenharCatalogo();
+    registarPesquisa($("#pesquisa").value);
+});
+
+// Escape limpa a pesquisa e volta a mostrar tudo
+$("#pesquisa").addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    evento.target.value = "";
+    evento.target.dispatchEvent(new Event("input"));
+});
 
 $("#so-disponiveis").addEventListener("click", () => {
     soDisponiveis = !soDisponiveis;
@@ -477,14 +589,14 @@ async function carregarCatalogo() {
     }
 }
 
-// --------------------------------------------------- 9. estatísticas do hero
+// --------------------------------------------------- 11. estatísticas do hero
 function atualizarEstatisticas() {
     $("#stat-livros").textContent = catalogo.length || "—";
     $("#stat-disponiveis").textContent = catalogo.filter((l) => l.disponivel).length || "—";
     $("#stat-lista").textContent = leitura.length;
 }
 
-// ------------------------------------------------ 10. aviso por visita (09)
+// ------------------------------------------------ 12. aviso por visita
 const faixa = $("#faixa-aviso");
 if (sessionStorage.getItem(CHAVES.aviso) !== "sim") faixa.hidden = false;
 
@@ -494,7 +606,43 @@ $("#fechar-aviso").addEventListener("click", () => {
     toast("Aviso fechado só nesta visita.", "👋");
 });
 
-// ------------------------------------------- 11. os meus dados (modal + JSON)
+// --------------------------------- 13. inscrição no clube (exercício 14)
+const formClube = $("#form-clube");
+const resumoClube = $("#resumo-clube");
+
+formClube.nome.addEventListener("input", (evento) => {
+    const partes = evento.target.value.trim().split(/\s+/);
+    const msg = evento.target.value.trim() !== "" && partes.length < 2
+        ? "Escreve o nome e o apelido."
+        : "";
+    evento.target.setCustomValidity(msg);
+});
+
+formClube.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+
+    const dados = new FormData(formClube);
+    const primeiro = String(dados.get("nome")).trim().split(/\s+/)[0];
+    const clube = dados.get("clube");
+
+    resumoClube.textContent = `Obrigado, ${primeiro}! Inscrição no clube ${clube}.`;
+
+    formClube.reset();
+    formClube.nome.setCustomValidity("");
+    formClube.nome.focus();                 // o foco volta ao primeiro campo
+});
+
+// ------------------------------ 14. sugestões com contador (exercício 07)
+const sugestao = $("#sugestao");
+const contadorSugestao = $("#contador-sugestao");
+
+sugestao.addEventListener("input", () => {
+    const n = sugestao.value.length;
+    contadorSugestao.textContent = `${n}/200`;
+    contadorSugestao.classList.toggle("limite", n > 180);
+});
+
+// ------------------------------------------- 15. os meus dados (modal + JSON)
 function chavesGuardadas() {
     return Object.keys(localStorage).filter((c) => c.startsWith(PREFIXO)).sort();
 }
@@ -588,7 +736,7 @@ $("#exportar").addEventListener("click", () => {
     toast("Dados exportados para JSON.", "⬇");
 });
 
-// ------------------------------------- 12. sincronização entre separadores (10)
+// ------------------------------------- 16. sincronização entre separadores
 window.addEventListener("storage", (evento) => {
     if (evento.key === CHAVES.leitura || evento.key === null) {
         leitura = ler(CHAVES.leitura, []);
@@ -602,7 +750,7 @@ window.addEventListener("storage", (evento) => {
     }
 });
 
-// --------------------------------------------- 13. animações e progresso
+// --------------------------------------------- 17. animações e progresso
 const observador = new IntersectionObserver((entradas) => {
     for (const entrada of entradas) {
         if (entrada.isIntersecting) {
@@ -620,7 +768,7 @@ addEventListener("scroll", () => {
     $(".progresso-leitura").style.width = `${progresso}%`;
 }, { passive: true });
 
-// ------------------------------------------------------------- 14. arranque
+// ------------------------------------------------------------- 18. arranque
 function desenharTudo() {
     desenharLeitor();
     leitura = ler(CHAVES.leitura, []);
@@ -629,6 +777,11 @@ function desenharTudo() {
     desenharCatalogo();
     atualizarEstatisticas();
 }
+
+// Escape fecha o menu, em qualquer ponto da página
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") fecharMenu();
+});
 
 aplicarTema();
 contarVisita();

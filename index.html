@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#fbf7ef">
+    <meta name="theme-color" content="#f7f1e6">
     <meta name="description" content="Biblioteca do Bairro — catálogo de livros, lista de leitura e preferências guardadas no browser.">
     <title>Biblioteca do Bairro</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4e79'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='14' fill='%23f7f1e6' text-anchor='middle'%3EBB%3C/text%3E%3C/svg%3E">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,9 +24,15 @@
             <span class="nome-marca">Biblioteca do Bairro</span>
         </a>
 
-        <nav class="nav-principal" aria-label="Principal">
+        <button id="abrir-menu" class="botao-menu" type="button"
+                aria-expanded="false" aria-controls="nav-principal">
+            Menu
+        </button>
+
+        <nav id="nav-principal" class="nav-principal" aria-label="Principal">
             <a href="#catalogo">Catálogo</a>
             <a href="#conta">A minha conta</a>
+            <a href="#clube">Clube de leitura</a>
             <a href="#dados">Os meus dados</a>
         </nav>
 
@@ -92,8 +99,10 @@
                 <div>
                     <span class="etiqueta-seccao">Catálogo</span>
                     <h2>O que está na estante</h2>
-                    <p>Os dados vêm do <code>livros.json</code>. Pesquisa por título ou autor — sem acentos e sem maiúsculas.</p>
+                    <p>Cada cartão nasce de um <code>&lt;template&gt;</code>, preenchido a partir de um array.
+                       Pesquisa por título ou autor — sem acentos e sem maiúsculas.</p>
                 </div>
+                <p class="total-catalogo"><strong id="total-catalogo">—</strong> livros</p>
             </div>
 
             <div class="ferramentas">
@@ -110,9 +119,11 @@
                 <button id="limpar-pesquisas" type="button" class="botao botao--mini">limpar pesquisas</button>
             </div>
 
+            <p id="estado-catalogo" class="estado-catalogo" role="status" aria-live="polite"></p>
+
             <div id="ultimas-pesquisas" class="chips" aria-label="Últimas pesquisas"></div>
 
-            <div id="lista-livros" class="grelha-livros" aria-live="polite"></div>
+            <div id="lista-livros" class="grelha-livros"></div>
         </section>
 
         <!-- ================= Conta ================= -->
@@ -154,7 +165,8 @@
                 <!-- lista de leitura -->
                 <article class="painel">
                     <h3>Lista de leitura</h3>
-                    <p class="ajuda">Um array de objetos <code>{ titulo, lido }</code> em <code>biblioteca:leitura</code>. O DOM é sempre redesenhado a partir do array.</p>
+                    <p class="ajuda">Um array de objetos <code>{ titulo, lido }</code> em <code>biblioteca:leitura</code>.
+                       Um só ouvinte na lista trata de tudo.</p>
 
                     <div class="progresso">
                         <div class="anel" id="anel" style="--p:0"><span id="anel-texto">0/0</span></div>
@@ -176,6 +188,68 @@
                     </div>
 
                     <ul id="lista-leitura" class="lista-leitura"></ul>
+
+                    <div class="contador-lista">
+                        <span id="contador-leitura">0 livros</span>
+                        <button id="limpar-lista" class="botao botao--mini botao--perigo" type="button">limpar tudo</button>
+                    </div>
+
+                    <div class="barra-livro">
+                        <label for="progresso">Progresso do livro atual</label>
+                        <input id="progresso" type="range" min="0" max="100" step="1" value="0">
+                        <div class="trilho"><div class="barra" id="barra-progresso"></div></div>
+                        <span id="texto-progresso">0% lido</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- ================= Clube de leitura ================= -->
+        <section id="clube" class="revelar">
+            <div class="cabecalho-seccao">
+                <div>
+                    <span class="etiqueta-seccao">Clube de leitura</span>
+                    <h2>Inscrição no clube</h2>
+                    <p>Todos os meses um livro, um encontro e uma discussão. Sem quotas.</p>
+                </div>
+            </div>
+
+            <div class="painel-duplo">
+                <article class="painel">
+                    <form id="form-clube" class="form-clube" autocomplete="off">
+                        <label>
+                            Nome e apelido
+                            <input class="entrada-texto" name="nome" placeholder="Ana Silva" required>
+                        </label>
+                        <label>
+                            E-mail
+                            <input class="entrada-texto" type="email" name="email" placeholder="ana@exemplo.pt" required>
+                        </label>
+                        <label>
+                            Clube
+                            <select class="entrada-texto" name="clube">
+                                <option>Policiais</option>
+                                <option>Ficção científica</option>
+                                <option>Poesia</option>
+                                <option>Clássicos</option>
+                            </select>
+                        </label>
+                        <label class="check">
+                            <input type="checkbox" name="regras" required>
+                            Aceito as regras do clube
+                        </label>
+                        <button class="botao" type="submit">Inscrever</button>
+                    </form>
+                    <p id="resumo-clube" class="resumo-clube" role="status" aria-live="polite"></p>
+                </article>
+
+                <article class="painel">
+                    <h3>Sugerir um livro</h3>
+                    <p class="ajuda">Máximo de 200 caracteres. O contador fica laranja a partir dos 180.</p>
+                    <label class="campo-largo" for="sugestao">O que devíamos ler a seguir?</label>
+                    <textarea id="sugestao" class="entrada-texto" maxlength="200" rows="4"
+                              placeholder="Título, autor e porque vale a pena…"></textarea>
+                    <p id="contador-sugestao" class="contador-sugestao">0/200</p>
                 </article>
             </div>
         </section>
@@ -232,6 +306,22 @@
             </span>
         </div>
     </dialog>
+
+    <!-- ================= Molde do cartão de livro ================= -->
+    <template id="tpl-livro">
+        <article class="livro">
+            <div class="lombada" aria-hidden="true"></div>
+            <div class="livro-corpo">
+                <h3 class="livro-titulo"></h3>
+                <p class="livro-meta"></p>
+                <span class="livro-estado"></span>
+                <div class="livro-acoes">
+                    <button type="button" class="btn-emprestar">Emprestar</button>
+                    <button type="button" class="btn-favorito">☆ guardar</button>
+                </div>
+            </div>
+        </article>
+    </template>
 
 </body>
 </html>
